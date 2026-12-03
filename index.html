@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AETHER-01 人形机器人内部构造三维解剖台 | Three.js</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Fullscreen 3D WebGL Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Projected 3D Callout Pins Overlay -->
+  <div id="pins-layer" aria-hidden="false"></div>
+
+  <!-- Cursor Hover Tooltip -->
+  <div id="hover-tooltip" class="hover-tooltip hidden">
+    <span class="tooltip-code" id="tooltip-code">CPU-01</span>
+    <span class="tooltip-name" id="tooltip-name">双核 AI 神经算力主控板</span>
+    <span class="tooltip-hint">点击聚焦解剖</span>
+  </div>
+
+  <!-- Top-Left Brand & Telemetry Header -->
+  <header class="brand-header">
+    <div class="brand-title-row">
+      <span class="status-dot"></span>
+      <h1>AETHER-01</h1>
+      <span class="brand-tag">三维内部构造解剖台</span>
+    </div>
+    <div class="brand-metrics">
+      <span>28 DOF 全身执行器</span>
+      <span class="sep">·</span>
+      <span>512 TOPS 端侧算力</span>
+      <span class="sep">·</span>
+      <span>72V 固态电池</span>
+    </div>
+  </header>
+
+  <!-- Left Control Dock -->
+  <aside id="left-dock" class="glass-panel left-dock">
+    <div class="panel-header">
+      <span class="panel-title">解剖控制台</span>
+      <button id="btn-collapse-left" class="icon-btn" title="折叠面板">−</button>
+    </div>
+
+    <div class="panel-body" id="left-dock-body">
+      <!-- Shell Mode -->
+      <section class="control-group">
+        <div class="group-label">
+          <span>外壳透视模式</span>
+          <kbd>X</kbd>
+        </div>
+        <div class="segmented-control" id="shell-mode-group">
+          <button data-shell="solid">实体装甲</button>
+          <button data-shell="xray" class="active">X光透视</button>
+          <button data-shell="hidden">全裸内部</button>
+        </div>
+      </section>
+
+      <!-- Exploded View -->
+      <section class="control-group">
+        <div class="group-label">
+          <span>结构爆炸拆解</span>
+          <span class="value-readout" id="explode-val">0%</span>
+        </div>
+        <div class="slider-row">
+          <input type="range" id="explode-slider" min="0" max="100" value="0" step="1" />
+          <button id="btn-toggle-explode" class="mini-btn" title="快捷键 E">展开</button>
+        </div>
+      </section>
+
+      <!-- 3D Cross-Section Slicer -->
+      <section class="control-group">
+        <div class="group-label">
+          <span>实时剖切扫描</span>
+          <span class="value-readout" id="slice-val">关闭</span>
+        </div>
+        <div class="segmented-control" id="slice-mode-group">
+          <button data-slice="off" class="active">关闭</button>
+          <button data-slice="y">水平剖切</button>
+          <button data-slice="z">纵深剖切</button>
+        </div>
+        <div class="slider-row slice-slider-wrap hidden" id="slice-slider-wrap">
+          <input type="range" id="slice-slider" min="0" max="100" value="72" step="1" />
+        </div>
+      </section>
+
+      <!-- Subsystem Layer Visibility -->
+      <section class="control-group">
+        <div class="group-label">
+          <span>子系统分层显隐</span>
+          <button id="btn-all-layers" class="link-btn">全部显示</button>
+        </div>
+        <div class="layer-list" id="layer-list"></div>
+      </section>
+
+      <!-- Motion & View Toggles -->
+      <section class="control-group">
+        <div class="group-label">
+          <span>机构动态演示</span>
+          <kbd>Space</kbd>
+        </div>
+        <div class="segmented-control" id="motion-mode-group">
+          <button data-motion="idle" class="active">待机运行</button>
+          <button data-motion="test">关节自检</button>
+          <button data-motion="paused">静止检修</button>
+        </div>
+        <div class="toggle-chips">
+          <label class="chip-toggle">
+            <input type="checkbox" id="chk-pins" checked />
+            <span>3D 构造标注</span>
+          </label>
+          <label class="chip-toggle">
+            <input type="checkbox" id="chk-autorotate" />
+            <span>展台旋转</span>
+          </label>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Right Component Inspector / Directory -->
+  <aside id="right-dock" class="glass-panel right-dock">
+    <div class="panel-header">
+      <span class="panel-title" id="inspector-header-title">内部构造目录</span>
+      <button id="btn-close-inspector" class="icon-btn hidden" title="返回目录">✕</button>
+    </div>
+
+    <!-- Directory View (default) -->
+    <div id="directory-view" class="panel-body directory-view">
+      <p class="hint-banner">
+        拖动旋转 · 滚轮缩放 · <strong>点击机器人任意内部组件</strong> 查看结构原理与工程参数
+      </p>
+      <div id="parts-directory" class="parts-directory"></div>
+    </div>
+
+    <!-- Selected Part Detail View -->
+    <div id="detail-view" class="panel-body detail-view hidden">
+      <div class="detail-badges">
+        <span class="code-badge" id="detail-code">CPU-01</span>
+        <span class="subsys-badge" id="detail-subsys">AI 算力中枢与感知</span>
+      </div>
+      <h2 id="detail-name" class="detail-name">双核 AI 神经算力主控板</h2>
+      <p id="detail-en" class="detail-en">Dual-SoC Neural Compute Core</p>
+      <p id="detail-summary" class="detail-summary"></p>
+
+      <div class="spec-grid" id="detail-specs"></div>
+
+      <div class="principle-box">
+        <div class="principle-title">工程结构与工作原理</div>
+        <p id="detail-principle"></p>
+      </div>
+
+      <div class="detail-actions">
+        <button id="btn-refocus" class="primary-btn">重新聚焦镜头</button>
+        <button id="btn-back-list" class="secondary-btn">返回目录</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom Camera Preset Bar -->
+  <nav class="camera-bar glass-panel" id="camera-bar" aria-label="快捷视角切换"></nav>
+
+  <!-- Subtle Shortcut Hint Footer -->
+  <div class="shortcut-bar">
+    <span>左键旋转</span>
+    <span>右键平移</span>
+    <span>滚轮缩放</span>
+    <span><kbd>X</kbd> 透视</span>
+    <span><kbd>E</kbd> 爆炸</span>
+    <span><kbd>R</kbd> 复位</span>
+  </div>
+
+  <script src="./dist/app.bundle.js"></script>
+</body>
+</html>
